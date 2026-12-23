@@ -29,6 +29,16 @@ https
         .map((tld: string): string => tld.trim());
 
       const filePath = path.join(__dirname, "../src/tlds.json");
+      const current: string[] = JSON.parse(fs.readFileSync(filePath, "utf8"));
+
+      if (tlds.length < current.length * 0.95) {
+        console.error(
+          `Refusing to update: list shrank from ${current.length} to ${tlds.length} TLDs.`
+        );
+        process.exitCode = 1;
+        return;
+      }
+
       fs.writeFileSync(filePath, JSON.stringify(tlds, null, 2));
       console.log("TLD list updated successfully.");
     });

@@ -7,42 +7,68 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  actions: write
+
+concurrency: update-tlds
 
 jobs:
   update-tlds:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
 
       - name: Set up Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v6
         with:
-          node-version: "20.17.0"
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Keep schedule enabled
+        run: gh workflow enable update-tlds.yml
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Install dependencies
-        run: npm install
-
-      - name: Build project
-        run: npm run build
+        run: npm install --ignore-scripts
 
       - name: Update TLDs
         run: npm run update-tlds
 
-      - name: Configure Git
+      - name: Bump version if the list changed
         run: |
-          git config --global user.email "branislavjaksic3@gmail.com"
-          git config --global user.name "Branislav Jaksic"
+          if ! git diff --quiet -- src/tlds.json; then
+            npm version patch --no-git-tag-version
+          fi
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: |
+          rm -rf dist
+          npm run build
 
       - name: Commit and push updated TLDs
         run: |
-          if [ -f src/tlds.json ]; then
-            git add src/tlds.json
-            git commit -m "Update TLDs" || echo "No changes to commit"
+          if ! git diff --quiet -- src/tlds.json; then
+            git config user.email "branislavjaksic3@gmail.com"
+            git config user.name "Branislav Jaksic"
+            git add src/tlds.json package.json
+            git commit -m "chore: update TLDs"
             git push
-          else
-            echo "File src/tlds.json does not exist."
           fi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish if this version is not on npm
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if [ -z "$(npm view "$NAME@$VERSION" version 2>/dev/null)" ]; then
+            npm publish
+          else
+            echo "$NAME@$VERSION is already published."
+          fi
