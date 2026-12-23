@@ -26,3 +26,26 @@ console.log(validateDomain(".google.com")); // false
 console.log(validateDomain("google")); // false
 console.log(validateDomain(".com")); // false
 ```
+
+### Getting the reason
+
+`checkDomain` applies the same rules and also tells you why a domain is invalid.
+
+```ts
+import { checkDomain } from "domain-tld-validator";
+
+checkDomain("google.com"); // { valid: true }
+checkDomain("google.whatever"); // { valid: false, reason: "unknown-tld" }
+```
+
+It reports the first problem found:
+
+| Reason | Meaning | Example |
+| --- | --- | --- |
+| `empty` | Nothing to check | `""` |
+| `too-long` | Longer than 253 characters | |
+| `invalid-characters` | Contains characters other than letters, digits, dots and hyphens | `goo gle.com` |
+| `empty-label` | Leading, trailing or consecutive dots | `google..com` |
+| `missing-tld` | No dot in the domain | `google` |
+| `invalid-hyphen` | A part starts or ends with a hyphen, or has consecutive hyphens | `-google.com` |
+| `unknown-tld` | The TLD is not in the IANA list | `google.whatever` |

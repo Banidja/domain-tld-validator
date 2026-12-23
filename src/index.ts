@@ -1,26 +1,46 @@
 import tlds from "./tlds.json";
 
-export function validateDomain(input: string): boolean {
-  const MAX_DOMAIN_LENGTH = 253;
+export type DomainErrorReason =
+  | "empty"
+  | "too-long"
+  | "invalid-characters"
+  | "empty-label"
+  | "missing-tld"
+  | "invalid-hyphen"
+  | "unknown-tld";
 
+export type DomainCheckResult =
+  | { valid: true }
+  | { valid: false; reason: DomainErrorReason };
+
+const MAX_DOMAIN_LENGTH = 253;
+
+function fail(reason: DomainErrorReason): DomainCheckResult {
+  return { valid: false, reason };
+}
+
+export function checkDomain(input: string): DomainCheckResult {
   const protocolPattern = /^https?:\/\/|ftp:\/\/|\/\/|^www\./i;
   const domain = input.replace(protocolPattern, "").split("/")[0];
 
-  if (domain.length > MAX_DOMAIN_LENGTH) return false;
+  if (domain === "") return fail("empty");
+  if (domain.length > MAX_DOMAIN_LENGTH) return fail("too-long");
+  if (/[^a-zA-Z0-9.-]/.test(domain)) return fail("invalid-characters");
 
-  const domainPattern =
-    /^[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*(\.[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*)*\.[a-zA-Z]{2,}$/;
+  const labels = domain.split(".");
 
-  if (!domainPattern.test(domain)) return false;
+  if (labels.some((label) => label === "")) return fail("empty-label");
+  if (labels.length < 2) return fail("missing-tld");
+  if (labels.some((label) => /^-|--|-$/.test(label)))
+    return fail("invalid-hyphen");
 
-  const parts = domain.split(".");
+  const tld = labels[labels.length - 1].toUpperCase();
 
-  if (parts.length < 2) return false;
+  if (!tlds.includes(tld)) return fail("unknown-tld");
 
-  for (const part of parts)
-    if (part.startsWith("-") || part.endsWith("-")) return false;
+  return { valid: true };
+}
 
-  const tld = parts[parts.length - 1].toUpperCase();
-
-  return tlds.includes(tld);
+export function validateDomain(input: string): boolean {
+  return checkDomain(input).valid;
 }

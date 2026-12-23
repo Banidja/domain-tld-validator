@@ -1,4 +1,4 @@
-import { validateDomain } from "../src";
+import { checkDomain, validateDomain } from "../src";
 
 describe("Domain Validator", () => {
   test("Domain with leading hyphen", () => {
@@ -94,5 +94,30 @@ describe("Domain Validator", () => {
 
   test("Domain with a TLD removed from the IANA list", () => {
     expect(validateDomain("example.juniper")).toBe(false);
+  });
+});
+
+describe("Domain check reasons", () => {
+  test.each([
+    ["", "empty"],
+    ["https://", "empty"],
+    ["a".repeat(254) + ".com", "too-long"],
+    ["goo gle.com", "invalid-characters"],
+    ["goo_gle.com", "invalid-characters"],
+    [".google.com", "empty-label"],
+    ["google.com.", "empty-label"],
+    ["google..com", "empty-label"],
+    ["google", "missing-tld"],
+    ["-google.com", "invalid-hyphen"],
+    ["google-.com", "invalid-hyphen"],
+    ["goo--gle.com", "invalid-hyphen"],
+    ["google.whatever", "unknown-tld"],
+    ["google.whatever123", "unknown-tld"],
+  ])("%p fails with %s", (input, reason) => {
+    expect(checkDomain(input)).toEqual({ valid: false, reason });
+  });
+
+  test("Valid domain has no reason", () => {
+    expect(checkDomain("https://www.google.com/path")).toEqual({ valid: true });
   });
 });
