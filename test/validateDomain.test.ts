@@ -87,4 +87,12 @@ describe("Domain Validator", () => {
     expect(validateDomain(input)).toBe(false);
     expect(performance.now() - start).toBeLessThan(200);
   });
+
+  test("Domain with a recently added TLD", () => {
+    expect(validateDomain("example.web")).toBe(true);
+  });
+
+  test("Domain with a TLD removed from the IANA list", () => {
+    expect(validateDomain("example.juniper")).toBe(false);
+  });
 });
