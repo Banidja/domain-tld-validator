@@ -10,8 +10,6 @@ permissions:
   id-token: write
   actions: write
 
-concurrency: update-tlds
-
 jobs:
   update-tlds:
     if: github.ref == 'refs/heads/master'
