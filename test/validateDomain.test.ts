@@ -78,4 +78,13 @@ describe("Domain Validator", () => {
   test("Domain starting with https", () => {
     expect(validateDomain("https://www.google.com")).toBe(true);
   });
+
+  test.each([
+    ["letters", "a".repeat(30) + "!"],
+    ["letters after a dot", "a." + "a".repeat(30) + "!"],
+  ])("Rejects a long run of %s in linear time", (_name, input) => {
+    const start = performance.now();
+    expect(validateDomain(input)).toBe(false);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
 });
